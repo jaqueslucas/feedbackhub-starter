@@ -1,0 +1,66 @@
+_schema-version: "3.3"
+ID: feedbackhub
+description: Sistema de avaliação de treinamentos
+version: 1.0.0
+
+parameters:
+  enable-parallel-deployments: true
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npx cds build --production
+
+modules:
+  # ────────────────────────────────────────────────
+  # Node.js service (srv) — handlers + OData
+  # ────────────────────────────────────────────────
+  - name: feedbackhub-srv
+    type: nodejs
+    path: gen/srv
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 256M
+      disk-quota: 512M
+    build-parameters:
+      builder: npm
+      ignore: ["node_modules/", ".env", "*.mtar", "mta_archives/"]
+    requires:
+      - name: feedbackhub-db
+      - name: feedbackhub-auth
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+
+  # ────────────────────────────────────────────────
+  # HANA — deploy do schema
+  # ────────────────────────────────────────────────
+  - name: feedbackhub-db-deployer
+    type: hdb
+    path: gen/db
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 256M
+    requires:
+      - name: feedbackhub-db
+
+resources:
+  # HANA Cloud (HDI container)
+  - name: feedbackhub-db
+    type: com.sap.xs.hdi-container
+    parameters:
+      service: hana
+      service-plan: hdi-shared
+
+  # XSUAA — autenticação e roles
+  - name: feedbackhub-auth
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: ./xs-security.json
+      config:
+        xsappname: feedbackhub-${org}-${space}
+        tenant-mode: dedicated
