@@ -13,7 +13,7 @@ cf --version   # >= 8
 ## Setup (Bloco 0 — 5 min)
 
 ```bash
-git clone <url-do-repo> feedbackhub
+git clone <https://github.com/jaqueslucas/feedbackhub-starter.git> feedbackhub
 cd feedbackhub/feedbackhub-starter
 npm install
 cds watch
